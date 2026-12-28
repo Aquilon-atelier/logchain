@@ -809,7 +809,7 @@ template <typename LoggerT, typename... Args> void pack_forwarding_log(LoggerT &
     lg.log(LogLevel::info, std::forward<Args>(args)...); helper_line = __LINE__;
 }
 
-template <typename LoggerT, typename... Args> void located_log(LoggerT &lg, Located message, Args &&...args) {
+template <typename LoggerT, typename... Args> void located_log(LoggerT &lg, MessageFor<Args...> message, Args &&...args) {
     lg.log(LogLevel::info, message, std::forward<Args>(args)...);
 }
 

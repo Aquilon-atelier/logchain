@@ -1,4 +1,4 @@
-Previous step [Getting Started](getting_started.md) · [Index](index.md) · Next step [Log rotation](log_rotation.md)
+Previous step [Messages and Fields](messages.md) · [Index](index.md) · Next step [Log rotation](log_rotation.md)
 
 # Rendering
 
@@ -96,4 +96,4 @@ This separation allows the same structured event to be rendered differently depe
 Both renderers can print where an event was logged (file, line and function) through their `source` option, and the stack trace of the exception that caused an error through their `stacktrace` option.  
 See [Call Site: Source Location and Stack Traces](source_location.md).
 
-Previous step [Getting Started](getting_started.md) · [Index](index.md) · Next step [Log rotation](log_rotation.md)
+Previous step [Messages and Fields](messages.md) · [Index](index.md) · Next step [Log rotation](log_rotation.md)

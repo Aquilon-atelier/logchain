@@ -17,6 +17,8 @@
 
 #include <gtest/gtest.h>
 
+#include <unistd.h>
+
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -34,7 +36,10 @@ class FileSinkTest : public ::testing::Test {
     fs::path test_dir;
 
     void SetUp() override {
-        test_dir = fs::temp_directory_path() / "logchain_file_sink_tests";
+        // One directory per test and per process: ctest runs them in parallel.
+        test_dir = fs::temp_directory_path() /
+                   (std::string("logchain_file_sink_tests-") +
+                    ::testing::UnitTest::GetInstance()->current_test_info()->name() + "-" + std::to_string(::getpid()));
 
         std::error_code ec;
         fs::remove_all(test_dir, ec);

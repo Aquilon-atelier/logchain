@@ -42,7 +42,8 @@ constexpr std::string_view source_basename(std::string_view path) noexcept {
 }
 } // namespace detail
 
-// Message + call site. Used as the message parameter of Logger::log(): the
+// Message + call site: the message parameter of a log call without arguments
+// (see message.hpp for the calls with arguments). The
 // default argument is evaluated in the caller's call expression, so the macros
 // of log_macro.hpp (which expand in the caller's function) need no change.
 // Do NOT forward a message through a pack (Args&&...) before it reaches a

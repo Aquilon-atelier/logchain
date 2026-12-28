@@ -33,7 +33,7 @@ option(${PROJECT_NAME_UPPER}_WARNINGS_AS_ERRORS "Treat compiler warnings as erro
 option(${PROJECT_NAME_UPPER}_ENABLE_SANITIZERS
     "Enable Address/UndefinedBehavior sanitizers (GCC/Clang only)" OFF)
 
-option(${PROJECT_NAME_UPPER}_ENABLE_THREAD_SANITIZER
+option(${PROJECT_NAME_UPPER}_ENABLE_THREAD_SANITIZERS
     "Enable ThreadSanitizer (GCC/Clang only)" OFF)
 
 option(${PROJECT_NAME_UPPER}_INSTALL "Generate install and packaging targets" ON)

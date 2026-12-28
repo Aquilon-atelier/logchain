@@ -18,6 +18,7 @@
 #include <logchain/context.hpp>
 #include <logchain/detail/members.hpp>
 #include <logchain/detail/timestamp.hpp>
+#include <logchain/detail/values.hpp>
 #include <logchain/event.hpp>
 #include <logchain/stacktrace.hpp>
 
@@ -38,6 +39,9 @@
 #ifndef STDOUT_FILENO
 #define STDOUT_FILENO 1
 #endif
+#ifndef STDERR_FILENO
+#define STDERR_FILENO 2
+#endif
 #define LOGCHAIN_ISATTY _isatty
 #else
 #include <sys/stat.h>
@@ -49,11 +53,11 @@ namespace logchain {
 
 enum class ColorMode { Auto, Always, Never };
 
-// Journal mode: output shaped for a process whose stdout is captured by
+// Journal mode: output shaped for a stream captured by
 // journald (systemd service). Each line gets a "<N>" priority prefix
 // (sd-daemon convention, stripped by journald) and the timestamp is omitted
 // because journald records its own.
-//   Auto   : enabled when stdout is connected to the journal.
+//   Auto   : enabled when the stream written to is connected to the journal.
 //   Always : always enabled.
 //   Never  : never enabled (plain console output).
 enum class JournalMode { Auto, Always, Never };
@@ -122,17 +126,13 @@ inline constexpr std::string_view console_level_color(LogLevel level) {
     return {};
 }
 
-inline bool console_supports_color() {
-
-#if defined(_WIN32)
-    return LOGCHAIN_ISATTY(STDOUT_FILENO) != 0;
-#else
-    return LOGCHAIN_ISATTY(STDOUT_FILENO) != 0;
-#endif
-}
+// The descriptor of the standard output, assumed when a renderer is called
+// without the descriptor of a sink.
+inline constexpr int standard_output = STDOUT_FILENO;
 
 // Resolves ColorMode once per rendered line (Auto queries the terminal).
-inline bool console_use_color(ColorMode colors) {
+// `descriptor` is what the line is written to, when known.
+inline bool console_use_color(ColorMode colors, std::optional<int> descriptor) {
 
     switch (colors) {
     case ColorMode::Always:
@@ -142,7 +142,7 @@ inline bool console_use_color(ColorMode colors) {
         return false;
 
     case ColorMode::Auto:
-        return console_supports_color();
+        return descriptor.has_value() && LOGCHAIN_ISATTY(*descriptor) != 0;
     }
 
     return false;
@@ -152,11 +152,11 @@ inline bool console_use_color(ColorMode colors) {
 // Journal mode
 // ===========================================================================
 
-// True when stdout is the stream systemd connected to the journal.
+// True when `descriptor` is a stream systemd connected to the journal.
 // systemd sets JOURNAL_STREAM="<device>:<inode>" for such services; comparing
-// it with fstat(stdout) avoids false positives when stdout was redirected
-// elsewhere. POSIX only: always false on Windows.
-inline bool journal_stdout_connected() {
+// it with fstat(descriptor) avoids false positives when the stream was
+// redirected elsewhere. POSIX only: always false on Windows.
+inline bool journal_connected([[maybe_unused]] int descriptor) {
 
 #if defined(_WIN32)
     return false;
@@ -191,7 +191,7 @@ inline bool journal_stdout_connected() {
 
     struct stat st;
 
-    if (fstat(STDOUT_FILENO, &st) != 0) {
+    if (fstat(descriptor, &st) != 0) {
         return false;
     }
 
@@ -199,9 +199,28 @@ inline bool journal_stdout_connected() {
 #endif
 }
 
-// Resolves JournalMode. The detection runs once per process (the environment
-// and stdout do not change under a running service).
-inline bool console_use_journal(JournalMode mode) {
+inline bool journal_stdout_connected() { return journal_connected(STDOUT_FILENO); }
+
+// Auto for one descriptor. The detection of the standard streams runs once per
+// process (the environment and these streams do not change under a running
+// service).
+inline bool journal_detected(int descriptor) {
+
+    if (descriptor == STDOUT_FILENO) {
+        static const bool connected = journal_connected(STDOUT_FILENO);
+        return connected;
+    }
+
+    if (descriptor == STDERR_FILENO) {
+        static const bool connected = journal_connected(STDERR_FILENO);
+        return connected;
+    }
+
+    return journal_connected(descriptor);
+}
+
+// Resolves JournalMode. `descriptor` is what the line is written to, when known.
+inline bool console_use_journal(JournalMode mode, std::optional<int> descriptor) {
 
     switch (mode) {
     case JournalMode::Always:
@@ -210,10 +229,8 @@ inline bool console_use_journal(JournalMode mode) {
     case JournalMode::Never:
         return false;
 
-    case JournalMode::Auto: {
-        static const bool connected = journal_stdout_connected();
-        return connected;
-    }
+    case JournalMode::Auto:
+        return descriptor.has_value() && journal_detected(*descriptor);
     }
 
     return false;
@@ -372,11 +389,15 @@ template <typename T, std::size_t I> void append_console_members(const T &obj, s
 
 template <typename T> void append_console_value(std::string &out, const T &value) {
 
-    using D = std::decay_t<T>;
+    using D = std::remove_cv_t<T>;
 
-    if constexpr (std::is_same_v<D, std::string> || std::is_same_v<D, std::string_view>) {
+    if constexpr (is_string_v<D>) {
 
-        append_console_string(out, value);
+        if (const auto text = string_value(value)) {
+            append_console_string(out, *text);
+        } else {
+            out += "null";
+        }
 
     } else if constexpr (std::is_same_v<D, bool>) {
 
@@ -385,6 +406,22 @@ template <typename T> void append_console_value(std::string &out, const T &value
     } else if constexpr (std::is_arithmetic_v<D>) {
 
         out += std::to_string(value);
+
+    } else if constexpr (std::is_enum_v<D>) {
+
+        if (const auto name = enumerator_name(value); !name.empty()) {
+            out += name;
+        } else {
+            out += std::to_string(std::to_underlying(value));
+        }
+
+    } else if constexpr (is_optional_v<D>) {
+
+        if (value) {
+            append_console_value(out, *value);
+        } else {
+            out += "null";
+        }
 
     } else if constexpr (std::is_class_v<D> && std::is_aggregate_v<D>) {
 
@@ -551,15 +588,23 @@ struct ConsoleRenderer {
     // compile.
     JournalMode journal = JournalMode::Auto;
 
+    // As written to the standard output.
     template <typename Event, typename NodeT>
     std::string render(const Event &event, const Context<NodeT> &context) const {
+        return render(event, context, detail::standard_output);
+    }
+
+    // As written to `descriptor`; nullopt when the destination is neither a
+    // terminal nor the journal, or unknown.
+    template <typename Event, typename NodeT>
+    std::string render(const Event &event, const Context<NodeT> &context, std::optional<int> descriptor) const {
 
         std::string out;
 
         out.reserve(event.message.size() + 96);
 
-        const bool use_color = detail::console_use_color(colors);
-        const bool use_journal = detail::console_use_journal(journal);
+        const bool use_color = detail::console_use_color(colors, descriptor);
+        const bool use_journal = detail::console_use_journal(journal, descriptor);
         const bool located = source != SourceMode::Never && event.where.has_value();
 
         if (located) {

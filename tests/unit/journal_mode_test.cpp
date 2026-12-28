@@ -326,7 +326,7 @@ TEST(JournalMode, DetectionRejectsMalformedValues) {
 // Auto resolves to the detection result (cached for the process, but the
 // environment is restored by the guards above, so both agree).
 TEST(JournalMode, AutoFollowsTheDetection) {
-    EXPECT_EQ(detail::console_use_journal(JournalMode::Auto), detail::journal_stdout_connected());
+    EXPECT_EQ(detail::console_use_journal(JournalMode::Auto, STDOUT_FILENO), detail::journal_stdout_connected());
 }
 
 #else
@@ -336,8 +336,8 @@ TEST(JournalMode, DetectionIsAlwaysFalseOnWindows) { EXPECT_FALSE(detail::journa
 #endif
 
 TEST(JournalMode, AlwaysAndNeverIgnoreTheEnvironment) {
-    EXPECT_TRUE(detail::console_use_journal(JournalMode::Always));
-    EXPECT_FALSE(detail::console_use_journal(JournalMode::Never));
+    EXPECT_TRUE(detail::console_use_journal(JournalMode::Always, std::nullopt));
+    EXPECT_FALSE(detail::console_use_journal(JournalMode::Never, STDOUT_FILENO));
 }
 
 } // namespace

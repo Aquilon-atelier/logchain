@@ -14,6 +14,8 @@
 # limitations under the License.
 #
 
+# For the targets of this repository only: the library does not impose its
+# warnings on the projects that use it.
 function(apply_project_warnings target)
     set(MSVC_WARNINGS /W4 /permissive-)
     set(CLANG_GCC_WARNINGS
@@ -28,8 +30,8 @@ function(apply_project_warnings target)
     endif()
 
     if(MSVC)
-        target_compile_options(${target} INTERFACE ${MSVC_WARNINGS})
+        target_compile_options(${target} PRIVATE ${MSVC_WARNINGS})
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${target} INTERFACE ${CLANG_GCC_WARNINGS})
+        target_compile_options(${target} PRIVATE ${CLANG_GCC_WARNINGS})
     endif()
 endfunction()
