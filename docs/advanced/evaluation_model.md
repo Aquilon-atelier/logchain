@@ -55,7 +55,7 @@ Consequences:
 
 ### Lazy proxy
 
-`logger.debug()` returns a `LogProxy` holding **a reference** to the logger. Its conversion to `bool` is the same relaxed atomic load as `is_enabled`. Its call operator takes the message as a `Located`, so that the call site is captured in your expression, not in the library.
+`logger.debug()` returns a `LogProxy` holding **a reference** to the logger. Its conversion to `bool` is the same relaxed atomic load as `is_enabled`. Its call operator takes the message as a `MessageFor<Args...>`, so that the call site is captured, and the format string checked, in your expression.
 
 * Use it as a short-lived expression, as the condition of an `if`. Do not store it beyond the lifetime of the logger.
 * Call it only after the conversion to `bool` returned `true`.

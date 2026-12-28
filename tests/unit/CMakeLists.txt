@@ -38,6 +38,9 @@ add_executable(${PROJECT_NAME}_unit_tests
     stacktrace_test.cpp
     doc_example_test.cpp
     reflection_workaround_test.cpp
+    message_test.cpp
+    field_types_test.cpp
+    stream_detection_test.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}_unit_tests
@@ -46,6 +49,7 @@ target_link_libraries(${PROJECT_NAME}_unit_tests
         GTest::gtest_main
 )
 
+apply_project_compiler_options(${PROJECT_NAME}_unit_tests)
 apply_project_warnings(${PROJECT_NAME}_unit_tests)
 
 gtest_discover_tests(${PROJECT_NAME}_unit_tests)

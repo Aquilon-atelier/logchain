@@ -19,6 +19,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -38,6 +39,11 @@ class Sink {
     virtual ~Sink() = default;
 
     virtual void write(std::string_view message) = 0;
+
+    // The file descriptor this sink writes to, when it is one a renderer can
+    // ask about (terminal, journal). A sink of your own that writes to such a
+    // descriptor returns it here.
+    [[nodiscard]] virtual std::optional<int> descriptor() const noexcept { return std::nullopt; }
 };
 
 // ===========================================================================
@@ -51,6 +57,17 @@ class ConsoleSink final : public Sink {
     void write(std::string_view message) override {
         std::lock_guard lock(mutex_);
         stream_ << message << '\n';
+    }
+
+    // Known for the three standard streams of the process.
+    [[nodiscard]] std::optional<int> descriptor() const noexcept override {
+        if (&stream_ == &std::cout) {
+            return 1;
+        }
+        if (&stream_ == &std::cerr || &stream_ == &std::clog) {
+            return 2;
+        }
+        return std::nullopt;
     }
 
   private:

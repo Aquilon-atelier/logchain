@@ -108,7 +108,7 @@ Target{ConsoleRenderer{.journal = JournalMode::Never}, console_sink}
 
 | `JournalMode` | Meaning |
 | :------------ | :------ |
-| `Auto` (default) | Journal layout when the standard output is connected to the journal by systemd. Console layout otherwise. |
+| `Auto` (default) | Journal layout when the stream of the sink (standard output or standard error) is connected to the journal by systemd. Console layout otherwise. |
 | `Always` | Journal layout, whatever the output is connected to. |
 | `Never` | Console layout, even under systemd. |
 
@@ -151,6 +151,6 @@ A `JsonRenderer` writing to the standard output does not use this mode either: e
 
 ## Going further
 
-How the journal is detected, the exact layouts, what the mode costs, and the situations where `Auto` does not do what you expect (`std::cerr`, `SyslogLevelPrefix=no`, a wrapper script) are described in [Journal Mode: Output for systemd](advanced/journal_mode.md).
+How the journal is detected, the exact layouts, what the mode costs, and the situations where `Auto` does not do what you expect (a sink of your own, `SyslogLevelPrefix=no`, a wrapper script) are described in [Journal Mode: Output for systemd](advanced/journal_mode.md).
 
 Previous step [Call Site: Source Location and Stack Traces](source_location.md) · [Index](index.md) · Next step [Advanced](advanced/index.md)

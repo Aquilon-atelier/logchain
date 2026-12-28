@@ -15,6 +15,8 @@
 #
 
 add_subdirectory(unit)
+add_subdirectory(compile_fail)
+add_subdirectory(consumer)
 
 if(LOGCHAIN_BUILD_STRESS_TESTS)
     add_subdirectory(stress)

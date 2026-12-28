@@ -18,6 +18,7 @@
 #include <logchain/context.hpp>
 #include <logchain/detail/members.hpp>
 #include <logchain/detail/timestamp.hpp>
+#include <logchain/detail/values.hpp>
 #include <logchain/event.hpp>
 #include <logchain/stacktrace.hpp>
 
@@ -158,13 +159,19 @@ template <typename T> std::string aggregate_to_json(const T &obj);
 // -> attempt via reflection if it is an aggregate in the language sense
 // (is_aggregate_v) -> otherwise, explicit compilation failure.
 template <typename T> std::string to_json(const T &v) {
-    using D = std::decay_t<T>;
-    if constexpr (std::is_same_v<D, std::string> || std::is_same_v<D, std::string_view>) {
-        return detail::json_escape_string(v);
+    using D = std::remove_cv_t<T>;
+    if constexpr (detail::is_string_v<D>) {
+        const auto text = detail::string_value(v);
+        return text ? detail::json_escape_string(*text) : "null";
     } else if constexpr (std::is_same_v<D, bool>) {
         return v ? "true" : "false";
     } else if constexpr (std::is_arithmetic_v<D>) {
         return std::to_string(v);
+    } else if constexpr (std::is_enum_v<D>) {
+        const auto name = detail::enumerator_name(v);
+        return name.empty() ? std::to_string(std::to_underlying(v)) : detail::json_escape_string(name);
+    } else if constexpr (detail::is_optional_v<D>) {
+        return v ? to_json(*v) : "null";
     } else if constexpr (std::is_class_v<D> && std::is_aggregate_v<D>) {
         return detail::aggregate_to_json(v);
     } else {

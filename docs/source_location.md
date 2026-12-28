@@ -159,16 +159,16 @@ void my_log(Args &&...args) {
 }
 ```
 
-Prefer the `LOG_*` macros, which expand in the caller's function, or declare the message parameter yourself with the library's `Located` type, as `LogProxy` does:
+Prefer the `LOG_*` macros, which expand in the caller's function, or declare the message parameter yourself with the library's `MessageFor` type, as `LogProxy` does:
 
 ```cpp
 template <typename... Args>
-void my_log(Located message, Args &&...args) {
+void my_log(MessageFor<Args...> message, Args &&...args) {
     logger.log(LogLevel::info, message, std::forward<Args>(args)...);
 }
 ```
 
-`Located` carries the message and its `std::source_location`; it is passed through the pipeline unchanged and never captured a second time.
+`MessageFor<Args...>` carries the message and its `std::source_location`, and checks the message against `Args` (see [Messages and Fields](messages.md)). It is passed through the pipeline unchanged and never captured a second time.
 
 ## Events without a call site
 

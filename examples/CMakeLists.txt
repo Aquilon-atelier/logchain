@@ -34,6 +34,7 @@ foreach(example IN LISTS EXAMPLES)
         pthread
     )
 
+    apply_project_compiler_options(${PROJECT_NAME}_${example})
     apply_project_warnings(${PROJECT_NAME}_${example})
 endforeach()
 

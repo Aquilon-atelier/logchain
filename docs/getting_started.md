@@ -1,4 +1,4 @@
-[Index](index.md) · Next step [Rendering](rendering.md)
+[Index](index.md) · Next step [Messages and Fields](messages.md)
 
 # Getting Started
 
@@ -35,7 +35,7 @@ The following CMake options control the project configuration.
 | `LOGCHAIN_BUILD_TESTS` | `OFF` | Build the unit tests. |
 | `LOGCHAIN_BUILD_STRESS_TESTS` | `OFF` | Build the stress tests. |
 | `LOGCHAIN_FETCH_GTEST` | `OFF` | Download GoogleTest with `FetchContent` if it is not found locally. |
-| `LOGCHAIN_WARNINGS_AS_ERRORS` | `ON` | Treat compiler warnings as errors. |
+| `LOGCHAIN_WARNINGS_AS_ERRORS` | `ON` | Treat compiler warnings as errors in the programs of this repository. Projects using the library keep their own settings. |
 | `LOGCHAIN_WITH_STACKTRACE` | `OFF` | Enable [stack traces](source_location.md#stack-traces) for exceptions. |
 
 To enable the unit tests, configure the project with `LOGCHAIN_BUILD_TESTS=ON`:
@@ -184,4 +184,4 @@ logger.log(
 
 This form does not use the preprocessor and is suitable for projects that prefer an explicit, macro-free API.
 
-[Index](index.md) · Next step [Rendering](rendering.md)
+[Index](index.md) · Next step [Messages and Fields](messages.md)

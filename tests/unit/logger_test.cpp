@@ -17,6 +17,8 @@
 
 #include <gtest/gtest.h>
 
+#include <unistd.h>
+
 using namespace logchain;
 
 struct User {
@@ -88,7 +90,8 @@ TEST(file_sink, log) {
 TEST(multiple_sink, explicit_target_decl) {
 
     namespace fs = std::filesystem;
-    const std::filesystem::path log_path{"/tmp/application.log"};
+    const std::filesystem::path log_path{std::filesystem::temp_directory_path() /
+                                         ("logchain_logger_test_1-" + std::to_string(::getpid()) + ".log")};
 
     ConsoleSink console_sink;
     FileSink file_sink{log_path};
@@ -105,7 +108,8 @@ TEST(multiple_sink, explicit_target_decl) {
 TEST(multiple_sink, explicit_api) {
 
     namespace fs = std::filesystem;
-    const std::filesystem::path log_path{"/tmp/application.log"};
+    const std::filesystem::path log_path{std::filesystem::temp_directory_path() /
+                                         ("logchain_logger_test_2-" + std::to_string(::getpid()) + ".log")};
 
     ConsoleSink console_sink;
     FileSink file_sink{log_path};
@@ -127,7 +131,8 @@ TEST(formatted, message) {
     std::string request_status{"is successfully"};
 
     namespace fs = std::filesystem;
-    const std::filesystem::path log_path{"/tmp/application.log"};
+    const std::filesystem::path log_path{std::filesystem::temp_directory_path() /
+                                         ("logchain_logger_test_3-" + std::to_string(::getpid()) + ".log")};
 
     ConsoleSink console_sink;
     FileSink file_sink{log_path};

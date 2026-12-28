@@ -20,6 +20,7 @@
 #include <logchain/log_level.hpp>
 #include <logchain/log_macro.hpp>
 #include <logchain/log_proxy.hpp>
+#include <logchain/message.hpp>
 #include <logchain/stacktrace.hpp>
 #include <logchain/target.hpp>
 
@@ -35,26 +36,6 @@
 #include <utility>
 
 namespace logchain {
-
-namespace detail {
-
-template <typename... Ts> struct named_suffix_count;
-
-template <> struct named_suffix_count<> : std::integral_constant<std::size_t, 0> {};
-
-template <typename FirstT, typename... RestT> struct named_suffix_count<FirstT, RestT...> {
-  private:
-    static constexpr std::size_t rest_count = named_suffix_count<RestT...>::value;
-
-    static constexpr bool rest_is_all_named = rest_count == sizeof...(RestT);
-
-  public:
-    static constexpr std::size_t value = rest_is_all_named && is_named_v<FirstT> ? rest_count + 1 : rest_count;
-};
-
-template <typename... Args> inline constexpr std::size_t named_count_v = named_suffix_count<Args...>::value;
-
-} // namespace detail
 
 // ===========================================================================
 // Logger
@@ -86,29 +67,22 @@ template <typename... TargetT> class Logger {
     // Generic API with an internal level guard. Cannot prevent the caller
     // from evaluating its arguments (use the macros or the proxies for that).
     //
-    // `message` is a Located: the call site is captured by its default
-    // argument, in the caller's expression (see event.hpp).
-    template <typename... Args> void log(LogLevel level, Located message, Args &&...args) {
+    // `message` is checked against the arguments and captures the call site,
+    // both in the caller's expression (see message.hpp).
+    template <typename... Args> void log(LogLevel level, MessageFor<Args...> message, Args &&...args) {
         if (is_enabled(level)) {
-            log_unchecked(level, message, std::forward<Args>(args)...);
+            log_unchecked<Args...>(level, message, std::forward<Args>(args)...);
         }
     }
 
     // Internal primitive: assumes is_enabled(level) is already true.
     // Public because it is called by LogProxy and by the macros.
-    // Takes the Located by value: it is passed through, never re-captured.
-    template <typename... Args> void log_unchecked(LogLevel level, Located message, Args &&...args) {
-        log_call(CallInfo{level, message.loc, nullptr}, message.message, std::forward<Args>(args)...);
-    }
-
-    // Event caused by an exception: `caused_by(ex)` is the first argument after
-    // the message and is not a format argument. This overload is more
-    // specialized than the one above, so it is selected (also when reached
-    // through log(), LogProxy or the LOG macros) whenever caused_by(...) comes
-    // first.
-    template <typename... Args>
-    void log_unchecked(LogLevel level, Located message, detail::CausedBy cause, Args &&...args) {
-        log_call(CallInfo{level, message.loc, cause.error}, message.message, std::forward<Args>(args)...);
+    // Takes the message by value: it is passed through, never re-captured.
+    //
+    // `caused_by(ex)` as first argument after the message is not a format
+    // argument: it names the exception that caused the event.
+    template <typename... Args> void log_unchecked(LogLevel level, MessageFor<Args...> message, Args &&...args) {
+        log_with_cause(CallInfo{level, message.loc, nullptr}, message.message, std::forward<Args>(args)...);
     }
 
     // --- Per-level accessors: if (auto log = logger.debug()) log(...); ------
@@ -132,6 +106,16 @@ template <typename... TargetT> class Logger {
 
   private:
     template <typename... Args> static constexpr std::size_t named_count_v = detail::named_count_v<Args...>;
+
+    template <typename... Args> void log_with_cause(CallInfo call, std::string_view message, Args &&...args) {
+        log_call(call, message, std::forward<Args>(args)...);
+    }
+
+    template <typename... Args>
+    void log_with_cause(CallInfo call, std::string_view message, detail::CausedBy cause, Args &&...args) {
+        call.error = cause.error;
+        log_call(call, message, std::forward<Args>(args)...);
+    }
 
     template <typename... Args> void log_call(CallInfo call, std::string_view message, Args &&...args) {
         if constexpr (sizeof...(Args) == 0) {

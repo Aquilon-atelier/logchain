@@ -14,14 +14,14 @@
 # limitations under the License.
 #
 
-# Target-scoped compiler features and optional sanitizer flags.
-# Deliberately avoids global CMAKE_CXX_FLAGS and CMAKE_CXX_STANDARD.
-# Settings attached to a target propagate to consumers only through
-# PUBLIC or INTERFACE usage requirements.
+# Compiler features and optional sanitizer flags of the targets of this
+# repository (tests, examples). They are PRIVATE: nothing here reaches the
+# projects that use the library. Deliberately avoids global CMAKE_CXX_FLAGS
+# and CMAKE_CXX_STANDARD.
 
 function(apply_project_compiler_options target)
 
-    target_compile_features(${target} INTERFACE cxx_std_26)
+    target_compile_features(${target} PRIVATE cxx_std_26)
 
     set_target_properties(${target} PROPERTIES
         CXX_EXTENSIONS OFF
@@ -35,14 +35,14 @@ function(apply_project_compiler_options target)
             # AddressSanitizer + UndefinedBehaviorSanitizer
             target_compile_options(
                 ${target}
-                INTERFACE
+                PRIVATE
                     -fsanitize=address,undefined
                     -fno-omit-frame-pointer
             )
 
             target_link_options(
                 ${target}
-                INTERFACE
+                PRIVATE
                     -fsanitize=address,undefined
             )
 
@@ -54,14 +54,14 @@ function(apply_project_compiler_options target)
             # ThreadSanitizer
             target_compile_options(
                 ${target}
-                INTERFACE
+                PRIVATE
                     -fsanitize=thread
                     -fno-omit-frame-pointer
             )
 
             target_link_options(
                 ${target}
-                INTERFACE
+                PRIVATE
                     -fsanitize=thread
             )
 
@@ -70,7 +70,7 @@ function(apply_project_compiler_options target)
     else()
 
         if(${PROJECT_NAME_UPPER}_ENABLE_SANITIZERS
-           OR ${PROJECT_NAME_UPPER}_ENABLE_THREAD_SANITIZER)
+           OR ${PROJECT_NAME_UPPER}_ENABLE_THREAD_SANITIZERS)
 
             message(WARNING
                 "Sanitizers are enabled but compiler "

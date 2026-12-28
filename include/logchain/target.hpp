@@ -48,9 +48,13 @@ template <typename RendererT> class Target {
 
     template <typename Event, typename NodeT> void write(const Event &event, const Context<NodeT> &context) {
 
-        const std::string rendered = renderer_.render(event, context);
-
-        sink_->write(rendered);
+        // A renderer that adapts to where it writes takes the descriptor of the
+        // sink as third argument.
+        if constexpr (requires { renderer_.render(event, context, sink_->descriptor()); }) {
+            sink_->write(renderer_.render(event, context, sink_->descriptor()));
+        } else {
+            sink_->write(renderer_.render(event, context));
+        }
     }
 
   private:
